@@ -561,32 +561,22 @@ namespace
                     int fft_size, double fs, double current_f0, int number_of_harmonics,
                     double *refined_f0, double *score)
   {
-    double *amplitude_list = new double[number_of_harmonics];
-    double *instantaneous_frequency_list = new double[number_of_harmonics];
-
-    int index;
-    for (int i = 0; i < number_of_harmonics; ++i)
-    {
-      index = matlab_round(current_f0 * fft_size / fs * (i + 1));
-      instantaneous_frequency_list[i] = power_spectrum[index] == 0.0 ? 0.0 : static_cast<double>(index) * fs / fft_size + numerator_i[index] / power_spectrum[index] * fs / 2.0 / world::kPi;
-      amplitude_list[i] = sqrt(power_spectrum[index]);
-    }
     double denominator = 0.0;
     double numerator = 0.0;
     *score = 0.0;
     for (int i = 0; i < number_of_harmonics; ++i)
     {
-      numerator += amplitude_list[i] * instantaneous_frequency_list[i];
-      denominator += amplitude_list[i] * (i + 1.0);
-      *score += fabs((instantaneous_frequency_list[i] / (i + 1.0) - current_f0) /
+      int index = matlab_round(current_f0 * fft_size / fs * (i + 1));
+      double instantaneous_frequency = power_spectrum[index] == 0.0 ? 0.0 : static_cast<double>(index) * fs / fft_size + numerator_i[index] / power_spectrum[index] * fs / (2.0 * world::kPi);
+      double amplitude = sqrt(power_spectrum[index]);
+      numerator += amplitude * instantaneous_frequency;
+      denominator += amplitude * (i + 1.0);
+      *score += fabs((instantaneous_frequency / (i + 1.0) - current_f0) /
                      current_f0);
     }
 
     *refined_f0 = numerator / (denominator + world::kMySafeGuardMinimum);
     *score = 1.0 / (*score / number_of_harmonics + world::kMySafeGuardMinimum);
-
-    delete[] amplitude_list;
-    delete[] instantaneous_frequency_list;
   }
 
   //-----------------------------------------------------------------------------
