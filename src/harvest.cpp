@@ -564,14 +564,14 @@ namespace
     double denominator = 0.0;
     double numerator = 0.0;
     *score = 0.0;
-    for (int i = 0; i < number_of_harmonics; ++i)
+    for (int i = 1; i <= number_of_harmonics; ++i)
     {
-      int index = matlab_round(current_f0 * fft_size / fs * (i + 1));
+      int index = matlab_round(current_f0 * fft_size / fs * i);
       double instantaneous_frequency = power_spectrum[index] == 0.0 ? 0.0 : static_cast<double>(index) * fs / fft_size + numerator_i[index] / power_spectrum[index] * fs / (2.0 * world::kPi);
       double amplitude = sqrt(power_spectrum[index]);
       numerator += amplitude * instantaneous_frequency;
-      denominator += amplitude * (i + 1.0);
-      *score += fabs((instantaneous_frequency / (i + 1.0) - current_f0) /
+      denominator += amplitude * i;
+      *score += fabs((instantaneous_frequency / i - current_f0) /
                      current_f0);
     }
 
