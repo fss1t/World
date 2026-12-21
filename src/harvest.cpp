@@ -21,17 +21,17 @@
 //-----------------------------------------------------------------------------
 typedef struct
 {
-  double *negative_interval_locations;
-  double *negative_intervals;
+  double* negative_interval_locations;
+  double* negative_intervals;
   int number_of_negatives;
-  double *positive_interval_locations;
-  double *positive_intervals;
+  double* positive_interval_locations;
+  double* positive_intervals;
   int number_of_positives;
-  double *peak_interval_locations;
-  double *peak_intervals;
+  double* peak_interval_locations;
+  double* peak_intervals;
   int number_of_peaks;
-  double *dip_interval_locations;
-  double *dip_intervals;
+  double* dip_interval_locations;
+  double* dip_intervals;
   int number_of_dips;
 } ZeroCrossings;
 
@@ -42,8 +42,8 @@ namespace
   // the input waveform is extended. This is the processing for the
   // compatibility with MATLAB version.
   //-----------------------------------------------------------------------------
-  static void GetWaveformAndSpectrumSub(const double *x, int x_length,
-                                        int y_length, double actual_fs, int decimation_ratio, double *y)
+  static void GetWaveformAndSpectrumSub(const double* x, int x_length,
+                                        int y_length, double actual_fs, int decimation_ratio, double* y)
   {
     if (decimation_ratio == 1)
     {
@@ -53,12 +53,12 @@ namespace
     }
 
     int lag =
-        static_cast<int>(ceil(140.0 / decimation_ratio) * decimation_ratio);
+      static_cast<int>(ceil(140.0 / decimation_ratio) * decimation_ratio);
     int new_x_length = x_length + lag * 2;
-    double *new_y = new double[new_x_length];
+    double* new_y = new double[new_x_length];
     for (int i = 0; i < new_x_length; ++i)
       new_y[i] = 0.0;
-    double *new_x = new double[new_x_length];
+    double* new_x = new double[new_x_length];
     for (int i = 0; i < lag; ++i)
       new_x[i] = x[0];
     for (int i = lag; i < lag + x_length; ++i)
@@ -77,9 +77,9 @@ namespace
   //-----------------------------------------------------------------------------
   // GetWaveformAndSpectrum() calculates the downsampled signal and its spectrum
   //-----------------------------------------------------------------------------
-  static void GetWaveformAndSpectrum(const double *x, int x_length,
+  static void GetWaveformAndSpectrum(const double* x, int x_length,
                                      int y_length, double actual_fs, int fft_size, int decimation_ratio,
-                                     double *y, fft_complex *y_spectrum)
+                                     double* y, fft_complex* y_spectrum)
   {
     // Initialization
     for (int i = 0; i < fft_size; ++i)
@@ -100,7 +100,7 @@ namespace
       y[i] = 0.0;
 
     fft_plan forwardFFT =
-        fft_plan_dft_r2c_1d(fft_size, y, y_spectrum, FFT_ESTIMATE);
+      fft_plan_dft_r2c_1d(fft_size, y, y_spectrum, FFT_ESTIMATE);
     fft_execute(forwardFFT);
 
     fft_destroy_plan(forwardFFT);
@@ -111,41 +111,41 @@ namespace
   // input signal and band-pass filter.
   //-----------------------------------------------------------------------------
   static void GetFilteredSignal(double boundary_f0, int fft_size, double fs,
-                                const fft_complex *y_spectrum, int y_length, double *filtered_signal)
+                                const fft_complex* y_spectrum, int y_length, double* filtered_signal)
   {
     int filter_length_half = matlab_round(fs / boundary_f0 * 2.0);
-    double *band_pass_filter = new double[fft_size];
+    double* band_pass_filter = new double[fft_size];
     NuttallWindow(filter_length_half * 2 + 1, band_pass_filter);
     for (int i = -filter_length_half; i <= filter_length_half; ++i)
       band_pass_filter[i + filter_length_half] *=
-          cos(2 * world::kPi * boundary_f0 * i / fs);
+      cos(2 * world::kPi * boundary_f0 * i / fs);
     for (int i = filter_length_half * 2 + 1; i < fft_size; ++i)
       band_pass_filter[i] = 0.0;
 
-    fft_complex *band_pass_filter_spectrum = new fft_complex[fft_size];
+    fft_complex* band_pass_filter_spectrum = new fft_complex[fft_size];
     fft_plan forwardFFT = fft_plan_dft_r2c_1d(fft_size, band_pass_filter,
                                               band_pass_filter_spectrum, FFT_ESTIMATE);
     fft_execute(forwardFFT);
 
     // Convolution
     double tmp = y_spectrum[0][0] * band_pass_filter_spectrum[0][0] -
-                 y_spectrum[0][1] * band_pass_filter_spectrum[0][1];
+      y_spectrum[0][1] * band_pass_filter_spectrum[0][1];
     band_pass_filter_spectrum[0][1] =
-        y_spectrum[0][0] * band_pass_filter_spectrum[0][1] +
-        y_spectrum[0][1] * band_pass_filter_spectrum[0][0];
+      y_spectrum[0][0] * band_pass_filter_spectrum[0][1] +
+      y_spectrum[0][1] * band_pass_filter_spectrum[0][0];
     band_pass_filter_spectrum[0][0] = tmp;
     for (int i = 1; i <= fft_size / 2; ++i)
     {
       tmp = y_spectrum[i][0] * band_pass_filter_spectrum[i][0] -
-            y_spectrum[i][1] * band_pass_filter_spectrum[i][1];
+        y_spectrum[i][1] * band_pass_filter_spectrum[i][1];
       band_pass_filter_spectrum[i][1] =
-          y_spectrum[i][0] * band_pass_filter_spectrum[i][1] +
-          y_spectrum[i][1] * band_pass_filter_spectrum[i][0];
+        y_spectrum[i][0] * band_pass_filter_spectrum[i][1] +
+        y_spectrum[i][1] * band_pass_filter_spectrum[i][0];
       band_pass_filter_spectrum[i][0] = tmp;
       band_pass_filter_spectrum[fft_size - i - 1][0] =
-          band_pass_filter_spectrum[i][0];
+        band_pass_filter_spectrum[i][0];
       band_pass_filter_spectrum[fft_size - i - 1][1] =
-          band_pass_filter_spectrum[i][1];
+        band_pass_filter_spectrum[i][1];
     }
 
     fft_plan inverseFFT = fft_plan_dft_c2r_1d(fft_size,
@@ -176,17 +176,17 @@ namespace
   // ZeroCrossingEngine() calculates the zero crossing points from positive to
   // negative.
   //-----------------------------------------------------------------------------
-  static int ZeroCrossingEngine(const double *filtered_signal, int y_length,
-                                double fs, double *interval_locations, double *intervals)
+  static int ZeroCrossingEngine(const double* filtered_signal, int y_length,
+                                double fs, double* interval_locations, double* intervals)
   {
-    int *negative_going_points = new int[y_length];
+    int* negative_going_points = new int[y_length];
 
     for (int i = 0; i < y_length - 1; ++i)
       negative_going_points[i] =
-          0.0 < filtered_signal[i] && filtered_signal[i + 1] <= 0.0 ? i + 1 : 0;
+      0.0 < filtered_signal[i] && filtered_signal[i + 1] <= 0.0 ? i + 1 : 0;
     negative_going_points[y_length - 1] = 0;
 
-    int *edges = new int[y_length];
+    int* edges = new int[y_length];
     int count = 0;
     for (int i = 0; i < y_length; ++i)
       if (negative_going_points[i] > 0)
@@ -199,10 +199,10 @@ namespace
       return 0;
     }
 
-    double *fine_edges = new double[count];
+    double* fine_edges = new double[count];
     for (int i = 0; i < count; ++i)
       fine_edges[i] = edges[i] - filtered_signal[edges[i] - 1] /
-                                     (filtered_signal[edges[i]] - filtered_signal[edges[i] - 1]);
+      (filtered_signal[edges[i]] - filtered_signal[edges[i] - 1]);
 
     for (int i = 0; i < count - 1; ++i)
     {
@@ -223,8 +223,8 @@ namespace
   // (3) Peak, and (4) dip. (3) and (4) are calculated from the zero-crossings of
   // the differential of waveform.
   //-----------------------------------------------------------------------------
-  static void GetFourZeroCrossingIntervals(double *filtered_signal, int y_length,
-                                           double actual_fs, ZeroCrossings *zero_crossings)
+  static void GetFourZeroCrossingIntervals(double* filtered_signal, int y_length,
+                                           double actual_fs, ZeroCrossings* zero_crossings)
   {
     int maximum_number = y_length;
     zero_crossings->negative_interval_locations = new double[maximum_number];
@@ -248,7 +248,7 @@ namespace
 
     for (int i = 0; i < y_length - 1; ++i)
       filtered_signal[i] =
-          filtered_signal[i] - filtered_signal[i + 1];
+      filtered_signal[i] - filtered_signal[i + 1];
     zero_crossings->number_of_peaks = ZeroCrossingEngine(filtered_signal,
                                                          y_length - 1, actual_fs, zero_crossings->peak_interval_locations,
                                                          zero_crossings->peak_intervals);
@@ -260,9 +260,9 @@ namespace
                                                         zero_crossings->dip_intervals);
   }
 
-  static void GetF0CandidateContourSub(const double *const *interpolated_f0_set,
+  static void GetF0CandidateContourSub(const double* const* interpolated_f0_set,
                                        int f0_length, double f0_floor, double f0_ceil, double boundary_f0,
-                                       double *f0_candidate)
+                                       double* f0_candidate)
   {
     double upper = boundary_f0 * 1.1;
     double lower = boundary_f0 * 0.9;
@@ -271,7 +271,7 @@ namespace
       f0_candidate[i] = (interpolated_f0_set[0][i] +
                          interpolated_f0_set[1][i] + interpolated_f0_set[2][i] +
                          interpolated_f0_set[3][i]) /
-                        4.0;
+        4.0;
 
       if (f0_candidate[i] > upper || f0_candidate[i] < lower ||
           f0_candidate[i] > f0_ceil || f0_candidate[i] < f0_floor)
@@ -283,21 +283,21 @@ namespace
   // GetF0CandidateContour() calculates the F0 candidate contour in 1-ch signal.
   // Calculation of F0 candidates is carried out in GetF0CandidatesSub().
   //-----------------------------------------------------------------------------
-  static void GetF0CandidateContour(const ZeroCrossings *zero_crossings,
+  static void GetF0CandidateContour(const ZeroCrossings* zero_crossings,
                                     double boundary_f0, double f0_floor, double f0_ceil,
-                                    const double *temporal_positions, int f0_length, double *f0_candidate)
+                                    const double* temporal_positions, int f0_length, double* f0_candidate)
   {
     if (0 == CheckEvent(zero_crossings->number_of_negatives - 2) *
-                 CheckEvent(zero_crossings->number_of_positives - 2) *
-                 CheckEvent(zero_crossings->number_of_peaks - 2) *
-                 CheckEvent(zero_crossings->number_of_dips - 2))
+        CheckEvent(zero_crossings->number_of_positives - 2) *
+        CheckEvent(zero_crossings->number_of_peaks - 2) *
+        CheckEvent(zero_crossings->number_of_dips - 2))
     {
       for (int i = 0; i < f0_length; ++i)
         f0_candidate[i] = 0.0;
       return;
     }
 
-    double *interpolated_f0_set[4];
+    double* interpolated_f0_set[4];
     for (int i = 0; i < 4; ++i)
       interpolated_f0_set[i] = new double[f0_length];
 
@@ -325,7 +325,7 @@ namespace
   //-----------------------------------------------------------------------------
   // DestroyZeroCrossings() frees the memory of array in the struct
   //-----------------------------------------------------------------------------
-  static void DestroyZeroCrossings(ZeroCrossings *zero_crossings)
+  static void DestroyZeroCrossings(ZeroCrossings* zero_crossings)
   {
     delete[] zero_crossings->negative_interval_locations;
     delete[] zero_crossings->positive_interval_locations;
@@ -341,15 +341,15 @@ namespace
   // GetF0CandidateFromRawEvent() f0 candidate contour in 1-ch signal
   //-----------------------------------------------------------------------------
   static void GetF0CandidateFromRawEvent(double boundary_f0, double fs,
-                                         const fft_complex *y_spectrum, int y_length, int fft_size, double f0_floor,
-                                         double f0_ceil, const double *temporal_positions, int f0_length,
-                                         double *f0_candidate)
+                                         const fft_complex* y_spectrum, int y_length, int fft_size, double f0_floor,
+                                         double f0_ceil, const double* temporal_positions, int f0_length,
+                                         double* f0_candidate)
   {
-    double *filtered_signal = new double[fft_size];
+    double* filtered_signal = new double[fft_size];
     GetFilteredSignal(boundary_f0, fft_size, fs, y_spectrum,
                       y_length, filtered_signal);
 
-    ZeroCrossings zero_crossings = {0};
+    ZeroCrossings zero_crossings = { 0 };
     GetFourZeroCrossingIntervals(filtered_signal, y_length, fs,
                                  &zero_crossings);
 
@@ -363,11 +363,11 @@ namespace
   //-----------------------------------------------------------------------------
   // GetRawF0Candidates() calculates f0 candidates in all channels.
   //-----------------------------------------------------------------------------
-  static void GetRawF0Candidates(const double *boundary_f0_list,
+  static void GetRawF0Candidates(const double* boundary_f0_list,
                                  int number_of_bands, double actual_fs, int y_length,
-                                 const double *temporal_positions, int f0_length,
-                                 const fft_complex *y_spectrum, int fft_size, double f0_floor,
-                                 double f0_ceil, double **raw_f0_candidates)
+                                 const double* temporal_positions, int f0_length,
+                                 const fft_complex* y_spectrum, int fft_size, double f0_floor,
+                                 double f0_ceil, double** raw_f0_candidates)
   {
     for (int i = 0; i < number_of_bands; ++i)
       GetF0CandidateFromRawEvent(boundary_f0_list[i], actual_fs, y_spectrum,
@@ -378,8 +378,8 @@ namespace
   //-----------------------------------------------------------------------------
   // DetectF0CandidatesSub1() calculates VUV areas.
   //-----------------------------------------------------------------------------
-  static int DetectOfficialF0CandidatesSub1(const int *vuv,
-                                            int number_of_channels, int *st, int *ed)
+  static int DetectOfficialF0CandidatesSub1(const int* vuv,
+                                            int number_of_channels, int* st, int* ed)
   {
     int number_of_voiced_sections = 0;
     int tmp;
@@ -398,10 +398,10 @@ namespace
   //-----------------------------------------------------------------------------
   // DetectOfficialF0CandidatesSub2() calculates F0 candidates in a frame
   //-----------------------------------------------------------------------------
-  static int DetectOfficialF0CandidatesSub2(const int *vuv,
-                                            const double *const *raw_f0_candidates, int index,
-                                            int number_of_voiced_sections, const int *st, const int *ed,
-                                            int max_candidates, double *f0_list)
+  static int DetectOfficialF0CandidatesSub2(const int* vuv,
+                                            const double* const* raw_f0_candidates, int index,
+                                            int number_of_voiced_sections, const int* st, const int* ed,
+                                            int max_candidates, double* f0_list)
   {
     int number_of_candidates = 0;
     double tmp_f0;
@@ -426,15 +426,15 @@ namespace
   // DetectOfficialF0Candidates() detectes F0 candidates from multi-channel
   // candidates.
   //-----------------------------------------------------------------------------
-  static int DetectOfficialF0Candidates(const double *const *raw_f0_candidates,
+  static int DetectOfficialF0Candidates(const double* const* raw_f0_candidates,
                                         int number_of_channels, int f0_length, int max_candidates,
-                                        double **f0_candidates)
+                                        double** f0_candidates)
   {
     int number_of_candidates = 0;
 
-    int *vuv = new int[number_of_channels];
-    int *st = new int[number_of_channels];
-    int *ed = new int[number_of_channels];
+    int* vuv = new int[number_of_channels];
+    int* st = new int[number_of_channels];
+    int* ed = new int[number_of_channels];
     int number_of_voiced_sections;
     for (int i = 0; i < f0_length; ++i)
     {
@@ -458,7 +458,7 @@ namespace
   // OverlapF0Candidates() spreads the candidates to anteroposterior frames.
   //-----------------------------------------------------------------------------
   static void OverlapF0Candidates(int f0_length, int number_of_candidates,
-                                  double **f0_candidates)
+                                  double** f0_candidates)
   {
     int n = 3;
     for (int i = 1; i <= n; ++i)
@@ -466,22 +466,22 @@ namespace
       {
         for (int k = i; k < f0_length; ++k)
           f0_candidates[k][j + (number_of_candidates * i)] =
-              f0_candidates[k - i][j];
+          f0_candidates[k - i][j];
         for (int k = 0; k < f0_length - i; ++k)
           f0_candidates[k][j + (number_of_candidates * (i + n))] =
-              f0_candidates[k + i][j];
+          f0_candidates[k + i][j];
       }
   }
 
   //-----------------------------------------------------------------------------
   // GetBaseIndex() calculates the temporal positions for windowing.
   //-----------------------------------------------------------------------------
-  static void GetBaseIndex(double current_position, const double *base_time,
-                           int base_time_length, double fs, int *base_index)
+  static void GetBaseIndex(double current_position, const double* base_time,
+                           int base_time_length, double fs, int* base_index)
   {
     // First-aid treatment
     int basic_index =
-        matlab_round((current_position + base_time[0]) * fs + 0.001);
+      matlab_round((current_position + base_time[0]) * fs + 0.001);
 
     for (int i = 0; i < base_time_length; ++i)
       base_index[i] = basic_index + i;
@@ -490,17 +490,17 @@ namespace
   //-----------------------------------------------------------------------------
   // GetMainWindow() generates the window function.
   //-----------------------------------------------------------------------------
-  static void GetMainWindow(double current_position, const int *base_index,
+  static void GetMainWindow(double current_position, const int* base_index,
                             int base_time_length, double fs, double window_length_in_time,
-                            double *main_window)
+                            double* main_window)
   {
     double tmp = 0.0;
     for (int i = 0; i < base_time_length; ++i)
     {
       tmp = (base_index[i] - 1.0) / fs - current_position;
       main_window[i] = 0.42 +
-                       0.5 * cos(2.0 * world::kPi * tmp / window_length_in_time) +
-                       0.08 * cos(4.0 * world::kPi * tmp / window_length_in_time);
+        0.5 * cos(2.0 * world::kPi * tmp / window_length_in_time) +
+        0.08 * cos(4.0 * world::kPi * tmp / window_length_in_time);
     }
   }
 
@@ -508,8 +508,8 @@ namespace
   // GetDiffWindow() generates the differentiated window.
   // Diff means differential.
   //-----------------------------------------------------------------------------
-  static void GetDiffWindow(const double *main_window, int base_time_length,
-                            double *diff_window)
+  static void GetDiffWindow(const double* main_window, int base_time_length,
+                            double* diff_window)
   {
     diff_window[0] = -main_window[1] / 2.0;
     for (int i = 1; i < base_time_length - 1; ++i)
@@ -521,13 +521,13 @@ namespace
   // GetSpectra() calculates two spectra of the waveform windowed by windows
   // (main window and diff window).
   //-----------------------------------------------------------------------------
-  static void GetSpectra(const double *x, int x_length, int fft_size,
-                         const int *base_index, const double *main_window,
-                         const double *diff_window, int base_time_length,
-                         const ForwardRealFFT *forward_real_fft, fft_complex *main_spectrum,
-                         fft_complex *diff_spectrum)
+  static void GetSpectra(const double* x, int x_length, int fft_size,
+                         const int* base_index, const double* main_window,
+                         const double* diff_window, int base_time_length,
+                         const ForwardRealFFT* forward_real_fft, fft_complex* main_spectrum,
+                         fft_complex* diff_spectrum)
   {
-    int *safe_index = new int[base_time_length];
+    int* safe_index = new int[base_time_length];
 
     for (int i = 0; i < base_time_length; ++i)
       safe_index[i] = MyMaxInt(0, MyMinInt(x_length - 1, base_index[i] - 1));
@@ -557,9 +557,9 @@ namespace
     delete[] safe_index;
   }
 
-  static void FixF0(const double *power_spectrum, const double *numerator_i,
+  static void FixF0(const double* power_spectrum, const double* numerator_i,
                     int fft_size, double fs, double current_f0, int number_of_harmonics,
-                    double *refined_f0, double *score)
+                    double* refined_f0, double* score)
   {
     double denominator = 0.0;
     double numerator = 0.0;
@@ -582,19 +582,19 @@ namespace
   //-----------------------------------------------------------------------------
   // GetMeanF0() calculates the instantaneous frequency.
   //-----------------------------------------------------------------------------
-  static void GetMeanF0(const double *x, int x_length, double fs,
+  static void GetMeanF0(const double* x, int x_length, double fs,
                         double current_position, double current_f0, int fft_size,
-                        double window_length_in_time, const double *base_time,
-                        int base_time_length, double *refined_f0, double *refined_score)
+                        double window_length_in_time, const double* base_time,
+                        int base_time_length, double* refined_f0, double* refined_score)
   {
-    ForwardRealFFT forward_real_fft = {0};
+    ForwardRealFFT forward_real_fft = { 0 };
     InitializeForwardRealFFT(fft_size, &forward_real_fft);
-    fft_complex *main_spectrum = new fft_complex[fft_size];
-    fft_complex *diff_spectrum = new fft_complex[fft_size];
+    fft_complex* main_spectrum = new fft_complex[fft_size];
+    fft_complex* diff_spectrum = new fft_complex[fft_size];
 
-    int *base_index = new int[base_time_length];
-    double *main_window = new double[base_time_length];
-    double *diff_window = new double[base_time_length];
+    int* base_index = new int[base_time_length];
+    double* main_window = new double[base_time_length];
+    double* diff_window = new double[base_time_length];
 
     GetBaseIndex(current_position, base_time, base_time_length, fs, base_index);
     GetMainWindow(current_position, base_index, base_time_length, fs,
@@ -604,18 +604,18 @@ namespace
     GetSpectra(x, x_length, fft_size, base_index, main_window, diff_window,
                base_time_length, &forward_real_fft, main_spectrum, diff_spectrum);
 
-    double *power_spectrum = new double[fft_size / 2 + 1];
-    double *numerator_i = new double[fft_size / 2 + 1];
+    double* power_spectrum = new double[fft_size / 2 + 1];
+    double* numerator_i = new double[fft_size / 2 + 1];
     for (int j = 0; j <= fft_size / 2; ++j)
     {
       numerator_i[j] = main_spectrum[j][0] * diff_spectrum[j][1] -
-                       main_spectrum[j][1] * diff_spectrum[j][0];
+        main_spectrum[j][1] * diff_spectrum[j][0];
       power_spectrum[j] = main_spectrum[j][0] * main_spectrum[j][0] +
-                          main_spectrum[j][1] * main_spectrum[j][1];
+        main_spectrum[j][1] * main_spectrum[j][1];
     }
 
     int number_of_harmonics =
-        MyMinInt(static_cast<int>(fs / 2.0 / current_f0), 6);
+      MyMinInt(static_cast<int>(fs / 2.0 / current_f0), 6);
     FixF0(power_spectrum, numerator_i, fft_size, fs, current_f0,
           number_of_harmonics, refined_f0, refined_score);
 
@@ -632,9 +632,9 @@ namespace
   //-----------------------------------------------------------------------------
   // GetRefinedF0() calculates F0 and its score based on instantaneous frequency.
   //-----------------------------------------------------------------------------
-  static void GetRefinedF0(const double *x, int x_length, double fs,
+  static void GetRefinedF0(const double* x, int x_length, double fs,
                            double current_position, double current_f0, double f0_floor, double f0_ceil,
-                           double *refined_f0, double *refined_score)
+                           double* refined_f0, double* refined_score)
   {
     if (current_f0 <= 0.0)
     {
@@ -645,11 +645,11 @@ namespace
 
     int half_window_length = static_cast<int>(1.5 * fs / current_f0 + 1.0);
     double window_length_in_time = (2.0 * half_window_length + 1.0) / fs;
-    double *base_time = new double[half_window_length * 2 + 1];
+    double* base_time = new double[half_window_length * 2 + 1];
     for (int i = 0; i < half_window_length * 2 + 1; i++)
       base_time[i] = (-half_window_length + i) / fs;
     int fft_size = static_cast<int>(pow(2.0, 2.0 +
-                                                 static_cast<int>(log(half_window_length * 2.0 + 1.0) / world::kLog2)));
+                                        static_cast<int>(log(half_window_length * 2.0 + 1.0) / world::kLog2)));
 
     GetMeanF0(x, x_length, fs, current_position, current_f0, fft_size,
               window_length_in_time, base_time, half_window_length * 2 + 1,
@@ -668,10 +668,10 @@ namespace
   //-----------------------------------------------------------------------------
   // RefineF0() modifies the F0 by instantaneous frequency.
   //-----------------------------------------------------------------------------
-  static void RefineF0Candidates(const double *x, int x_length, double fs,
-                                 const double *temporal_positions, int f0_length, int max_candidates,
+  static void RefineF0Candidates(const double* x, int x_length, double fs,
+                                 const double* temporal_positions, int f0_length, int max_candidates,
                                  double f0_floor, double f0_ceil,
-                                 double **refined_f0_candidates, double **f0_scores)
+                                 double** refined_f0_candidates, double** f0_scores)
   {
     for (int i = 0; i < f0_length; i++)
       for (int j = 0; j < max_candidates; ++j)
@@ -683,8 +683,8 @@ namespace
   //-----------------------------------------------------------------------------
   // SelectBestF0() obtains the nearlest F0 in reference_f0.
   //-----------------------------------------------------------------------------
-  static double SelectBestF0(double reference_f0, const double *f0_candidates,
-                             int number_of_candidates, double allowed_range, double *best_error)
+  static double SelectBestF0(double reference_f0, const double* f0_candidates,
+                             int number_of_candidates, double allowed_range, double* best_error)
   {
     double best_f0 = 0.0;
     *best_error = allowed_range;
@@ -703,8 +703,8 @@ namespace
   }
 
   static void RemoveUnreliableCandidatesSub(int i, int j,
-                                            const double *const *tmp_f0_candidates, int number_of_candidates,
-                                            double **f0_candidates, double **f0_scores)
+                                            const double* const* tmp_f0_candidates, int number_of_candidates,
+                                            double** f0_candidates, double** f0_scores)
   {
     double reference_f0 = f0_candidates[i][j];
     double error1, error2, min_error;
@@ -726,9 +726,9 @@ namespace
   // RemoveUnreliableCandidates().
   //-----------------------------------------------------------------------------
   static void RemoveUnreliableCandidates(int f0_length, int number_of_candidates,
-                                         double **f0_candidates, double **f0_scores)
+                                         double** f0_candidates, double** f0_scores)
   {
-    double **tmp_f0_candidates = new double *[f0_length];
+    double** tmp_f0_candidates = new double* [f0_length];
     for (int i = 0; i < f0_length; ++i)
       tmp_f0_candidates[i] = new double[number_of_candidates];
     for (int i = 0; i < f0_length; ++i)
@@ -748,9 +748,9 @@ namespace
   //-----------------------------------------------------------------------------
   // SearchF0Base() gets the F0 with the highest score.
   //-----------------------------------------------------------------------------
-  static void SearchF0Base(const double *const *f0_candidates,
-                           const double *const *f0_scores, int f0_length, int number_of_candidates,
-                           double *base_f0_contour)
+  static void SearchF0Base(const double* const* f0_candidates,
+                           const double* const* f0_scores, int f0_length, int number_of_candidates,
+                           double* base_f0_contour)
   {
     double tmp_best_score;
     for (int i = 0; i < f0_length; ++i)
@@ -768,8 +768,8 @@ namespace
   //-----------------------------------------------------------------------------
   // Step 1: Rapid change of F0 contour is replaced by 0.
   //-----------------------------------------------------------------------------
-  static void FixStep1(const double *f0_base, int f0_length,
-                       double allowed_range, double *f0_step1)
+  static void FixStep1(const double* f0_base, int f0_length,
+                       double allowed_range, double* f0_step1)
   {
     for (int i = 0; i < f0_length; ++i)
       f0_step1[i] = 0.0;
@@ -780,21 +780,21 @@ namespace
         continue;
       reference_f0 = f0_base[i - 1] * 2 - f0_base[i - 2];
       f0_step1[i] =
-          fabs((f0_base[i] - reference_f0) / reference_f0) > allowed_range &&
-                  fabs((f0_base[i] - f0_base[i - 1])) / f0_base[i - 1] > allowed_range
-              ? 0.0
-              : f0_base[i];
+        fabs((f0_base[i] - reference_f0) / reference_f0) > allowed_range &&
+        fabs((f0_base[i] - f0_base[i - 1])) / f0_base[i - 1] > allowed_range
+        ? 0.0
+        : f0_base[i];
     }
   }
 
   //-----------------------------------------------------------------------------
   // GetBoundaryList() detects boundaries between voiced and unvoiced sections.
   //-----------------------------------------------------------------------------
-  static int GetBoundaryList(const double *f0, int f0_length,
-                             int *boundary_list)
+  static int GetBoundaryList(const double* f0, int f0_length,
+                             int* boundary_list)
   {
     int number_of_boundaries = 0;
-    int *vuv = new int[f0_length];
+    int* vuv = new int[f0_length];
     for (int i = 0; i < f0_length; ++i)
       vuv[i] = f0[i] > 0 ? 1 : 0;
     vuv[0] = vuv[f0_length - 1] = 0;
@@ -813,14 +813,14 @@ namespace
   //-----------------------------------------------------------------------------
   // Step 2: Voiced sections with a short period are removed.
   //-----------------------------------------------------------------------------
-  static void FixStep2(const double *f0_step1, int f0_length,
-                       int voice_range_minimum, double *f0_step2)
+  static void FixStep2(const double* f0_step1, int f0_length,
+                       int voice_range_minimum, double* f0_step2)
   {
     for (int i = 0; i < f0_length; ++i)
       f0_step2[i] = f0_step1[i];
-    int *boundary_list = new int[f0_length];
+    int* boundary_list = new int[f0_length];
     int number_of_boundaries =
-        GetBoundaryList(f0_step1, f0_length, boundary_list);
+      GetBoundaryList(f0_step1, f0_length, boundary_list);
 
     for (int i = 0; i < number_of_boundaries / 2; ++i)
     {
@@ -835,9 +835,9 @@ namespace
   //-----------------------------------------------------------------------------
   // GetMultiChannelF0() separates each voiced section into independent channel.
   //-----------------------------------------------------------------------------
-  static void GetMultiChannelF0(const double *f0, int f0_length,
-                                const int *boundary_list, int number_of_boundaries,
-                                double **multi_channel_f0)
+  static void GetMultiChannelF0(const double* f0, int f0_length,
+                                const int* boundary_list, int number_of_boundaries,
+                                double** multi_channel_f0)
   {
     for (int i = 0; i < number_of_boundaries / 2; ++i)
     {
@@ -862,16 +862,16 @@ namespace
   // ExtendF0() : The Hand erasing the Space.
   // The subfunction of Extend().
   //-----------------------------------------------------------------------------
-  static int ExtendF0(const double *f0, int f0_length, int origin,
-                      int last_point, int shift, const double *const *f0_candidates,
-                      int number_of_candidates, double allowed_range, double *extended_f0)
+  static int ExtendF0(const double* f0, int f0_length, int origin,
+                      int last_point, int shift, const double* const* f0_candidates,
+                      int number_of_candidates, double allowed_range, double* extended_f0)
   {
     int threshold = 4;
     double tmp_f0 = extended_f0[origin];
     int shifted_origin = origin;
 
     int distance = MyAbsInt(last_point - origin);
-    int *index_list = new int[distance + 1];
+    int* index_list = new int[distance + 1];
     for (int i = 0; i <= distance; ++i)
       index_list[i] = origin + shift * i;
 
@@ -880,8 +880,8 @@ namespace
     for (int i = 0; i <= distance; ++i)
     {
       extended_f0[index_list[i] + shift] =
-          SelectBestF0(tmp_f0, f0_candidates[index_list[i] + shift],
-                       number_of_candidates, allowed_range, &dammy);
+        SelectBestF0(tmp_f0, f0_candidates[index_list[i] + shift],
+                     number_of_candidates, allowed_range, &dammy);
       if (extended_f0[index_list[i] + shift] == 0.0)
       {
         count++;
@@ -904,9 +904,9 @@ namespace
   // Swap the f0 contour and boundary.
   // It is used in ExtendSub() and MergeF0();
   //-----------------------------------------------------------------------------
-  static void Swap(int index1, int index2, double **f0, int *boundary)
+  static void Swap(int index1, int index2, double** f0, int* boundary)
   {
-    double *tmp_pointer;
+    double* tmp_pointer;
     int tmp_index;
     tmp_pointer = f0[index1];
     f0[index1] = f0[index2];
@@ -919,9 +919,9 @@ namespace
     boundary[index2 * 2 + 1] = tmp_index;
   }
 
-  static int ExtendSub(const double *const *extended_f0,
-                       const int *boundary_list, int number_of_sections,
-                       double **selected_extended_f0, int *selected_boundary_list)
+  static int ExtendSub(const double* const* extended_f0,
+                       const int* boundary_list, int number_of_sections,
+                       double** selected_extended_f0, int* selected_boundary_list)
   {
     double threshold = 2200.0;
     int count = 0;
@@ -943,10 +943,10 @@ namespace
   //-----------------------------------------------------------------------------
   // Extend() : The Hand erasing the Space.
   //-----------------------------------------------------------------------------
-  static int Extend(const double *const *multi_channel_f0,
-                    int number_of_sections, int f0_length, const int *boundary_list,
-                    const double *const *f0_candidates, int number_of_candidates,
-                    double allowed_range, double **extended_f0, int *shifted_boundary_list)
+  static int Extend(const double* const* multi_channel_f0,
+                    int number_of_sections, int f0_length, const int* boundary_list,
+                    const double* const* f0_candidates, int number_of_candidates,
+                    double allowed_range, double** extended_f0, int* shifted_boundary_list)
   {
     int threshold = 100;
     for (int i = 0; i < number_of_sections; ++i)
@@ -967,8 +967,8 @@ namespace
   //-----------------------------------------------------------------------------
   // Indices are sorted.
   //-----------------------------------------------------------------------------
-  static void MakeSortedOrder(const int *boundary_list, int number_of_sections,
-                              int *order)
+  static void MakeSortedOrder(const int* boundary_list, int number_of_sections,
+                              int* order)
   {
     for (int i = 0; i < number_of_sections; ++i)
       order[i] = i;
@@ -990,8 +990,8 @@ namespace
   //-----------------------------------------------------------------------------
   // Serach the highest score with the candidate F0.
   //-----------------------------------------------------------------------------
-  static double SearchScore(double f0, const double *f0_candidates,
-                            const double *f0_scores, int number_of_candidates)
+  static double SearchScore(double f0, const double* f0_candidates,
+                            const double* f0_scores, int number_of_candidates)
   {
     double score = 0.0;
     for (int i = 0; i < number_of_candidates; ++i)
@@ -1003,10 +1003,10 @@ namespace
   //-----------------------------------------------------------------------------
   // Subfunction of MergeF0()
   //-----------------------------------------------------------------------------
-  static int MergeF0Sub(const double *f0_1, int f0_length, int st1, int ed1,
-                        const double *f0_2, int st2, int ed2, const double *const *f0_candidates,
-                        const double *const *f0_scores, int number_of_candidates,
-                        double *merged_f0)
+  static int MergeF0Sub(const double* f0_1, int f0_length, int st1, int ed1,
+                        const double* f0_2, int st2, int ed2, const double* const* f0_candidates,
+                        const double* const* f0_scores, int number_of_candidates,
+                        double* merged_f0)
   {
     if (st1 <= st2 && ed1 >= ed2)
       return ed1;
@@ -1033,12 +1033,12 @@ namespace
   //-----------------------------------------------------------------------------
   // Overlapped F0 contours are merged by the likability score.
   //-----------------------------------------------------------------------------
-  static void MergeF0(const double *const *multi_channel_f0, int *boundary_list,
-                      int number_of_channels, int f0_length, const double *const *f0_candidates,
-                      const double *const *f0_scores, int number_of_candidates,
-                      double *merged_f0)
+  static void MergeF0(const double* const* multi_channel_f0, int* boundary_list,
+                      int number_of_channels, int f0_length, const double* const* f0_candidates,
+                      const double* const* f0_scores, int number_of_candidates,
+                      double* merged_f0)
   {
-    int *order = new int[number_of_channels];
+    int* order = new int[number_of_channels];
     MakeSortedOrder(boundary_list, number_of_channels, order);
 
     for (int i = 0; i < f0_length; ++i)
@@ -1056,10 +1056,10 @@ namespace
       else
       {
         boundary_list[1] =
-            MergeF0Sub(merged_f0, f0_length, boundary_list[0], boundary_list[1],
-                       multi_channel_f0[order[i]], boundary_list[order[i] * 2],
-                       boundary_list[order[i] * 2 + 1], f0_candidates, f0_scores,
-                       number_of_candidates, merged_f0);
+          MergeF0Sub(merged_f0, f0_length, boundary_list[0], boundary_list[1],
+                     multi_channel_f0[order[i]], boundary_list[order[i] * 2],
+                     boundary_list[order[i] * 2 + 1], f0_candidates, f0_scores,
+                     number_of_candidates, merged_f0);
       }
 
     delete[] order;
@@ -1068,26 +1068,26 @@ namespace
   //-----------------------------------------------------------------------------
   // Step 3: Voiced sections are extended based on the continuity of F0 contour
   //-----------------------------------------------------------------------------
-  static void FixStep3(const double *f0_step2, int f0_length,
-                       int number_of_candidates, const double *const *f0_candidates,
-                       double allowed_range, const double *const *f0_scores, double *f0_step3)
+  static void FixStep3(const double* f0_step2, int f0_length,
+                       int number_of_candidates, const double* const* f0_candidates,
+                       double allowed_range, const double* const* f0_scores, double* f0_step3)
   {
     for (int i = 0; i < f0_length; ++i)
       f0_step3[i] = f0_step2[i];
-    int *boundary_list = new int[f0_length];
+    int* boundary_list = new int[f0_length];
     int number_of_boundaries =
-        GetBoundaryList(f0_step2, f0_length, boundary_list);
+      GetBoundaryList(f0_step2, f0_length, boundary_list);
 
-    double **multi_channel_f0 = new double *[number_of_boundaries / 2];
+    double** multi_channel_f0 = new double* [number_of_boundaries / 2];
     for (int i = 0; i < number_of_boundaries / 2; ++i)
       multi_channel_f0[i] = new double[f0_length];
     GetMultiChannelF0(f0_step2, f0_length, boundary_list, number_of_boundaries,
                       multi_channel_f0);
 
     int number_of_channels =
-        Extend(multi_channel_f0, number_of_boundaries / 2, f0_length,
-               boundary_list, f0_candidates, number_of_candidates, allowed_range,
-               multi_channel_f0, boundary_list);
+      Extend(multi_channel_f0, number_of_boundaries / 2, f0_length,
+             boundary_list, f0_candidates, number_of_candidates, allowed_range,
+             multi_channel_f0, boundary_list);
 
     if (number_of_channels != 0)
       MergeF0(multi_channel_f0, boundary_list, number_of_channels, f0_length,
@@ -1102,14 +1102,14 @@ namespace
   //-----------------------------------------------------------------------------
   // Step 4: F0s in short unvoiced section are faked
   //-----------------------------------------------------------------------------
-  static void FixStep4(const double *f0_step3, int f0_length, int threshold,
-                       double *f0_step4)
+  static void FixStep4(const double* f0_step3, int f0_length, int threshold,
+                       double* f0_step4)
   {
     for (int i = 0; i < f0_length; ++i)
       f0_step4[i] = f0_step3[i];
-    int *boundary_list = new int[f0_length];
+    int* boundary_list = new int[f0_length];
     int number_of_boundaries =
-        GetBoundaryList(f0_step3, f0_length, boundary_list);
+      GetBoundaryList(f0_step3, f0_length, boundary_list);
 
     int distance;
     double tmp0, tmp1, coefficient;
@@ -1133,13 +1133,13 @@ namespace
   //-----------------------------------------------------------------------------
   // FixF0Contour() obtains the likely F0 contour.
   //-----------------------------------------------------------------------------
-  static void FixF0Contour(const double *const *f0_candidates,
+  static void FixF0Contour(const double* const* f0_candidates,
                            double allowed_range1, double allowed_range3,
-                           const double *const *f0_scores, int f0_length, int number_of_candidates,
-                           double *best_f0_contour)
+                           const double* const* f0_scores, int f0_length, int number_of_candidates,
+                           double* best_f0_contour)
   {
-    double *tmp_f0_contour1 = new double[f0_length];
-    double *tmp_f0_contour2 = new double[f0_length];
+    double* tmp_f0_contour1 = new double[f0_length];
+    double* tmp_f0_contour2 = new double[f0_length];
 
     // These parameters are optimized by speech databases.
     SearchF0Base(f0_candidates, f0_scores, f0_length,
@@ -1157,12 +1157,12 @@ namespace
   //-----------------------------------------------------------------------------
   // This function uses zero-lag Butterworth filter.
   //-----------------------------------------------------------------------------
-  static void FilteringF0(const double *a, const double *b, double *x,
-                          int x_length, int st, int ed, double *y)
+  static void FilteringF0(const double* a, const double* b, double* x,
+                          int x_length, int st, int ed, double* y)
   {
-    double w[2] = {0.0, 0.0};
+    double w[2] = { 0.0, 0.0 };
     double wt;
-    double *tmp_x = new double[x_length];
+    double* tmp_x = new double[x_length];
 
     for (int i = 0; i < st; ++i)
       x[i] = x[st];
@@ -1192,16 +1192,16 @@ namespace
   //-----------------------------------------------------------------------------
   // SmoothF0Contour() uses the zero-lag Butterworth filter for smoothing.
   //-----------------------------------------------------------------------------
-  static void SmoothF0Contour(const double *f0, int f0_length,
-                              double *smoothed_f0)
+  static void SmoothF0Contour(const double* f0, int f0_length,
+                              double* smoothed_f0)
   {
     const double b[2] =
-        {0.0078202080334971724, 0.015640416066994345};
+    { 0.0078202080334971724, 0.015640416066994345 };
     const double a[2] =
-        {1.7347257688092754, -0.76600660094326412};
+    { 1.7347257688092754, -0.76600660094326412 };
     int lag = 300;
     int new_f0_length = f0_length + lag * 2;
-    double *f0_contour = new double[new_f0_length];
+    double* f0_contour = new double[new_f0_length];
     for (int i = 0; i < lag; ++i)
       f0_contour[i] = 0.0;
     for (int i = lag; i < lag + f0_length; ++i)
@@ -1209,10 +1209,10 @@ namespace
     for (int i = lag + f0_length; i < new_f0_length; ++i)
       f0_contour[i] = 0.0;
 
-    int *boundary_list = new int[new_f0_length];
+    int* boundary_list = new int[new_f0_length];
     int number_of_boundaries =
-        GetBoundaryList(f0_contour, new_f0_length, boundary_list);
-    double **multi_channel_f0 = new double *[number_of_boundaries / 2];
+      GetBoundaryList(f0_contour, new_f0_length, boundary_list);
+    double** multi_channel_f0 = new double* [number_of_boundaries / 2];
     for (int i = 0; i < number_of_boundaries / 2; ++i)
       multi_channel_f0[i] = new double[new_f0_length];
     GetMultiChannelF0(f0_contour, new_f0_length, boundary_list,
@@ -1236,13 +1236,13 @@ namespace
   //-----------------------------------------------------------------------------
   // HarvestGeneralBodySub() is the subfunction of HarvestGeneralBody()
   //-----------------------------------------------------------------------------
-  static int HarvestGeneralBodySub(const double *boundary_f0_list,
+  static int HarvestGeneralBodySub(const double* boundary_f0_list,
                                    int number_of_channels, int f0_length, double actual_fs, int y_length,
-                                   const double *temporal_positions, const fft_complex *y_spectrum,
+                                   const double* temporal_positions, const fft_complex* y_spectrum,
                                    int fft_size, double f0_floor, double f0_ceil, int max_candidates,
-                                   double **f0_candidates)
+                                   double** f0_candidates)
   {
-    double **raw_f0_candidates = new double *[number_of_channels];
+    double** raw_f0_candidates = new double* [number_of_channels];
     for (int i = 0; i < number_of_channels; ++i)
       raw_f0_candidates[i] = new double[f0_length];
 
@@ -1264,33 +1264,33 @@ namespace
   //-----------------------------------------------------------------------------
   // HarvestGeneralBody() estimates the F0 contour based on Harvest.
   //-----------------------------------------------------------------------------
-  static void HarvestGeneralBody(const double *x, int x_length, int fs,
+  static void HarvestGeneralBody(const double* x, int x_length, int fs,
                                  int frame_period, double f0_floor, double f0_ceil,
                                  double allowed_range1, double allowed_range3,
-                                 double channels_in_octave, int speed, double *temporal_positions,
-                                 double *f0)
+                                 double channels_in_octave, int speed, double* temporal_positions,
+                                 double* f0)
   {
     double adjusted_f0_floor = f0_floor * 0.9;
     double adjusted_f0_ceil = f0_ceil * 1.1;
     int number_of_channels =
-        1 + static_cast<int>(log(adjusted_f0_ceil / adjusted_f0_floor) /
-                             world::kLog2 * channels_in_octave);
-    double *boundary_f0_list = new double[number_of_channels];
+      1 + static_cast<int>(log(adjusted_f0_ceil / adjusted_f0_floor) /
+                           world::kLog2 * channels_in_octave);
+    double* boundary_f0_list = new double[number_of_channels];
     for (int i = 0; i < number_of_channels; ++i)
       boundary_f0_list[i] =
-          adjusted_f0_floor * pow(2.0, (i + 1) / channels_in_octave);
+      adjusted_f0_floor * pow(2.0, (i + 1) / channels_in_octave);
 
     // normalization
     int decimation_ratio = MyMaxInt(MyMinInt(speed, 12), 1);
     int y_length =
-        static_cast<int>(ceil(static_cast<double>(x_length) / decimation_ratio));
+      static_cast<int>(ceil(static_cast<double>(x_length) / decimation_ratio));
     double actual_fs = static_cast<double>(fs) / decimation_ratio;
     int fft_size = GetSuitableFFTSize(y_length + 5 +
                                       2 * static_cast<int>(2.0 * actual_fs / boundary_f0_list[0]));
 
     // Calculation of the spectrum used for the f0 estimation
-    double *y = new double[fft_size];
-    fft_complex *y_spectrum = new fft_complex[fft_size];
+    double* y = new double[fft_size];
+    fft_complex* y_spectrum = new fft_complex[fft_size];
     GetWaveformAndSpectrum(x, x_length, y_length, actual_fs, fft_size,
                            decimation_ratio, y, y_spectrum);
 
@@ -1303,9 +1303,9 @@ namespace
 
     int overlap_parameter = 7;
     int max_candidates =
-        matlab_round(number_of_channels / 10.0) * overlap_parameter;
-    double **f0_candidates = new double *[f0_length];
-    double **f0_candidates_score = new double *[f0_length];
+      matlab_round(number_of_channels / 10.0) * overlap_parameter;
+    double** f0_candidates = new double* [f0_length];
+    double** f0_candidates_score = new double* [f0_length];
     for (int i = 0; i < f0_length; ++i)
     {
       f0_candidates[i] = new double[max_candidates];
@@ -1315,7 +1315,7 @@ namespace
     int number_of_candidates = HarvestGeneralBodySub(boundary_f0_list,
                                                      number_of_channels, f0_length, actual_fs, y_length, temporal_positions,
                                                      y_spectrum, fft_size, f0_floor, f0_ceil, max_candidates, f0_candidates) *
-                               overlap_parameter;
+      overlap_parameter;
 
     RefineF0Candidates(y, y_length, actual_fs, temporal_positions, f0_length,
                        number_of_candidates, f0_floor, f0_ceil, f0_candidates,
@@ -1323,7 +1323,7 @@ namespace
     RemoveUnreliableCandidates(f0_length, number_of_candidates,
                                f0_candidates, f0_candidates_score);
 
-    double *best_f0_contour = new double[f0_length];
+    double* best_f0_contour = new double[f0_length];
     FixF0Contour(f0_candidates, allowed_range1, allowed_range3, f0_candidates_score, f0_length,
                  number_of_candidates, best_f0_contour);
     SmoothF0Contour(best_f0_contour, f0_length, f0);
@@ -1348,8 +1348,8 @@ int GetSamplesForHarvest(int fs, int x_length, double frame_period)
   return static_cast<int>(1000.0 * x_length / fs / frame_period) + 1;
 }
 
-void Harvest(const double *x, int x_length, int fs,
-             const HarvestOption *option, double *temporal_positions, double *f0)
+void Harvest(const double* x, int x_length, int fs,
+             const HarvestOption* option, double* temporal_positions, double* f0)
 {
   // Several parameters will be controllable for debug.
   double target_fs = 8000.0;
@@ -1366,9 +1366,9 @@ void Harvest(const double *x, int x_length, int fs,
 
   int basic_frame_period = 1;
   int basic_f0_length =
-      GetSamplesForHarvest(fs, x_length, basic_frame_period);
-  double *basic_f0 = new double[basic_f0_length];
-  double *basic_temporal_positions = new double[basic_f0_length];
+    GetSamplesForHarvest(fs, x_length, basic_frame_period);
+  double* basic_f0 = new double[basic_f0_length];
+  double* basic_temporal_positions = new double[basic_f0_length];
   HarvestGeneralBody(x, x_length, fs, basic_frame_period, option->f0_floor,
                      option->f0_ceil, option->allowed_range1, option->allowed_range3, channels_in_octave, dimension_ratio,
                      basic_temporal_positions, basic_f0);
@@ -1385,7 +1385,7 @@ void Harvest(const double *x, int x_length, int fs,
   delete[] basic_temporal_positions;
 }
 
-void InitializeHarvestOption(HarvestOption *option)
+void InitializeHarvestOption(HarvestOption* option)
 {
   // You can change default parameters.
   option->f0_ceil = world::kCeilF0;
