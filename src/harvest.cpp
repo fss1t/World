@@ -564,7 +564,6 @@ namespace
     double denominator = 0.0;
     double numerator = 0.0;
     double s = 0.0;
-    *score = 0.0;
     for (int i = 1; i <= number_of_harmonics; ++i)
     {
       double current_f0_i = current_f0 * i;
