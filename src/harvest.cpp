@@ -567,13 +567,14 @@ namespace
     *score = 0.0;
     for (int i = 1; i <= number_of_harmonics; ++i)
     {
-      int index = matlab_round(current_f0 * fft_size / fs * i);
+      double current_f0_i = current_f0 * i;
+      int index = matlab_round(current_f0_i * fft_size / fs);
       double instantaneous_frequency = power_spectrum[index] == 0.0 ? 0.0
         : static_cast<double>(index) * fs / fft_size + numerator_i[index] / power_spectrum[index] * fs / (2.0 * world::kPi);
       double amplitude = sqrt(power_spectrum[index]);
       numerator += amplitude * instantaneous_frequency;
       denominator += amplitude * i;
-      s += fabs((instantaneous_frequency / i - current_f0) / current_f0);
+      s += fabs(instantaneous_frequency / current_f0_i - 1.0);
     }
 
     *refined_f0 = numerator / (denominator + world::kMySafeGuardMinimum);
@@ -584,11 +585,11 @@ namespace
     if (i_end <= 0) return;
     for (int i = 1; i <= i_end; ++i)
     {
-      double i_sub = (static_cast<double>(i) - 0.5);
-      int index = matlab_round(current_f0 * fft_size / fs * i_sub);
+      double current_f0_isub = current_f0 * (static_cast<double>(i) + 0.5);
+      int index = matlab_round(current_f0_isub * fft_size / fs);
       double instantaneous_frequency = power_spectrum[index] == 0.0 ? 0.0
         : static_cast<double>(index) * fs / fft_size + numerator_i[index] / power_spectrum[index] * fs / (2.0 * world::kPi);
-      s += fabs((instantaneous_frequency / i_sub - current_f0) / current_f0);
+      s += fabs(instantaneous_frequency / current_f0_isub - 1.0);
     }
     *score -= 1.0 / (s / i_end + world::kMySafeGuardMinimum);
 
@@ -597,17 +598,17 @@ namespace
     if (i_end <= 0) return;
     for (int i = 1; i <= i_end; ++i)
     {
-      double i_sub = (static_cast<double>(i) - 2.0 / 3.0);
-      int index = matlab_round(current_f0 * fft_size / fs * i_sub);
+      double current_f0_isub = current_f0 * (static_cast<double>(i) + 1.0 / 3.0);
+      int index = matlab_round(current_f0_isub * fft_size / fs);
       double instantaneous_frequency = power_spectrum[index] == 0.0 ? 0.0
         : static_cast<double>(index) * fs / fft_size + numerator_i[index] / power_spectrum[index] * fs / (2.0 * world::kPi);
-      s += fabs((instantaneous_frequency / i_sub - current_f0) / current_f0);
+      s += fabs(instantaneous_frequency / current_f0_isub - 1.0);
 
-      i_sub = (static_cast<double>(i) - 1.0 / 3.0);
-      index = matlab_round(current_f0 * fft_size / fs * i_sub);
+      current_f0_isub = current_f0 * (static_cast<double>(i) + 2.0 / 3.0);
+      index = matlab_round(current_f0_isub * fft_size / fs);
       instantaneous_frequency = power_spectrum[index] == 0.0 ? 0.0
         : static_cast<double>(index) * fs / fft_size + numerator_i[index] / power_spectrum[index] * fs / (2.0 * world::kPi);
-      s += fabs((instantaneous_frequency / i_sub - current_f0) / current_f0);
+      s += fabs(instantaneous_frequency / current_f0_isub - 1.0);
     }
     *score -= 1.0 / (s / (i_end * 2) + world::kMySafeGuardMinimum);
   }
