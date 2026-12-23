@@ -563,20 +563,21 @@ namespace
   {
     double denominator = 0.0;
     double numerator = 0.0;
-    *score = 0.0;
+    double s = 0.0;
     for (int i = 1; i <= number_of_harmonics; ++i)
     {
-      int index = matlab_round(current_f0 * fft_size / fs * i);
-      double instantaneous_frequency = power_spectrum[index] == 0.0 ? 0.0 : static_cast<double>(index) * fs / fft_size + numerator_i[index] / power_spectrum[index] * fs / (2.0 * world::kPi);
+      double current_f0_i = current_f0 * i;
+      int index = matlab_round(current_f0_i * fft_size / fs);
+      double instantaneous_frequency = power_spectrum[index] == 0.0 ? 0.0
+        : static_cast<double>(index) * fs / fft_size + numerator_i[index] / power_spectrum[index] * fs / (2.0 * world::kPi);
       double amplitude = sqrt(power_spectrum[index]);
       numerator += amplitude * instantaneous_frequency;
       denominator += amplitude * i;
-      *score += fabs((instantaneous_frequency / i - current_f0) /
-                     current_f0);
+      s += fabs(instantaneous_frequency / current_f0_i - 1.0);
     }
 
     *refined_f0 = numerator / (denominator + world::kMySafeGuardMinimum);
-    *score = 1.0 / (*score / number_of_harmonics + world::kMySafeGuardMinimum);
+    *score = 1.0 / (s / number_of_harmonics + world::kMySafeGuardMinimum);
   }
 
   //-----------------------------------------------------------------------------
