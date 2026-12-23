@@ -591,26 +591,8 @@ namespace
         : static_cast<double>(index) * fs / fft_size + numerator_i[index] / power_spectrum[index] * fs / (2.0 * world::kPi);
       s += fabs(instantaneous_frequency / current_f0_isub - 1.0);
     }
+
     *score -= 1.0 / (s / i_end + world::kMySafeGuardMinimum);
-
-    s = 0.0;
-    i_end = number_of_harmonics / 3;
-    if (i_end <= 0) return;
-    for (int i = 1; i <= i_end; ++i)
-    {
-      double current_f0_isub = current_f0 * (static_cast<double>(i) + 1.0 / 3.0);
-      int index = matlab_round(current_f0_isub * fft_size / fs);
-      double instantaneous_frequency = power_spectrum[index] == 0.0 ? 0.0
-        : static_cast<double>(index) * fs / fft_size + numerator_i[index] / power_spectrum[index] * fs / (2.0 * world::kPi);
-      s += fabs(instantaneous_frequency / current_f0_isub - 1.0);
-
-      current_f0_isub = current_f0 * (static_cast<double>(i) + 2.0 / 3.0);
-      index = matlab_round(current_f0_isub * fft_size / fs);
-      instantaneous_frequency = power_spectrum[index] == 0.0 ? 0.0
-        : static_cast<double>(index) * fs / fft_size + numerator_i[index] / power_spectrum[index] * fs / (2.0 * world::kPi);
-      s += fabs(instantaneous_frequency / current_f0_isub - 1.0);
-    }
-    *score -= 1.0 / (s / (i_end * 2) + world::kMySafeGuardMinimum);
   }
 
   //-----------------------------------------------------------------------------
